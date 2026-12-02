@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Asisten Keuangan AI</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=DM+Sans:wght@400;500;700&display=swap">
+<style>
+:root{--bg:#e8efec;--card:#fff;--ink:#10302b;--mute:#5a736d;--line:#cfdcd8;--accent:#f2b632;--accent-ink:#2b2100;--bad:#b3261e;
+--c-Makanan:#e0793a;--c-Transportasi:#2f7fbf;--c-Tagihan:#7a5bbf;--c-Pendidikan:#1f9d77;--c-Hiburan:#d2466f;--c-Belanja:#b8932a;--c-Kesehatan:#3aa3a3;--c-none:#8a9a96;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1a18;--card:#16262a;--ink:#e6f1ee;--mute:#93aba5;--line:#27403d;--accent:#f2b632;--accent-ink:#2b2100;--bad:#ff8f87;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1a18;--card:#16262a;--ink:#e6f1ee;--mute:#93aba5;--line:#27403d;--bad:#ff8f87;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:640px;margin:0 auto;padding:28px 18px 56px}
+h1{font:800 clamp(28px,7vw,40px)/1.05 "Bricolage Grotesque","DM Sans",system-ui,sans-serif;margin:0 0 6px;letter-spacing:-.02em}
+.sub{color:var(--mute);margin:0 0 22px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+h2{font:600 18px/1.2 "Bricolage Grotesque","DM Sans",sans-serif;margin:0 0 12px}
+.row{display:flex;gap:8px}
+input[type=text],input[type=number],select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 12px;min-width:0}
+input[type=text]{flex:1}
+button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:11px 16px;background:var(--accent);color:var(--accent-ink);cursor:pointer}
+button.ghost{background:transparent;color:var(--mute);font-weight:500;padding:6px 8px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.hint{font-size:13px;color:var(--mute);margin:8px 0 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chips button{background:var(--bg);color:var(--ink);border:1px solid var(--line);font-weight:500;font-size:13px;padding:6px 10px}
+.msg{margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--bg);font-size:14px;display:none}
+.msg.show{display:block}
+.entry{display:grid;grid-template-columns:10px 1fr auto;gap:4px 10px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
+.entry:first-of-type{border-top:0}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--c-none)}
+.entry .t{overflow-wrap:anywhere}
+.entry .amt{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.entry .meta{grid-column:2/4;display:flex;gap:8px;align-items:center;font-size:13px;color:var(--mute);flex-wrap:wrap}
+.entry select{padding:4px 8px;font-size:13px;border-radius:8px}
+.bar{height:10px;border-radius:6px;background:var(--bg);overflow:hidden;margin:4px 0 12px}
+.bar i{display:block;height:100%;border-radius:6px;transition:width .35s}
+.cat{display:flex;justify-content:space-between;font-size:14px}
+.big{font:800 30px/1 "Bricolage Grotesque","DM Sans",sans-serif;font-variant-numeric:tabular-nums}
+.budget{display:flex;gap:8px;align-items:center;margin:12px 0 6px;flex-wrap:wrap}
+.budget input{width:150px}
+.empty{color:var(--mute);margin:0}
+.warn{color:var(--bad);font-weight:700}
+footer{color:var(--mute);font-size:13px;margin-top:8px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Asisten Keuangan AI</h1>
+  <p class="sub">Ketik pengeluaranmu dengan bahasa biasa. AI mengenali kategorinya dan membaca nominalnya.</p>
+
+  <section class="card" aria-labelledby="h-catat">
+    <h2 id="h-catat">Catat pengeluaran</h2>
+    <div class="row">
+      <input id="txt" type="text" placeholder="mis. makan bakso 15rb" autocomplete="off" aria-label="Catatan pengeluaran">
+      <button id="add">Catat</button>
+    </div>
+    <div class="chips" id="examples"></div>
+    <div class="msg" id="msg" role="status"></div>
+  </section>
+
+  <section class="card" aria-labelledby="h-ringkas">
+    <h2 id="h-ringkas">Ringkasan</h2>
+    <div class="big" id="total">Rp0</div>
+    <div class="budget">
+      <label for="budget" style="color:var(--mute);font-size:14px">Batas bulanan</label>
+      <input id="budget" type="number" min="0" step="1000" placeholder="mis. 1500000" inputmode="numeric">
+    </div>
+    <div class="bar" aria-hidden="true"><i id="bbar" style="width:0;background:var(--accent)"></i></div>
+    <p class="hint" id="bnote" style="margin:0 0 14px"></p>
+    <div id="cats"></div>
+  </section>
+
+  <section class="card" aria-labelledby="h-riwayat">
+    <h2 id="h-riwayat">Riwayat</h2>
+    <div id="list"></div>
+    <div style="margin-top:8px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px">
+      <span class="hint" style="margin:0">Salah kategori? Ubah di daftar, AI akan belajar dari koreksimu.</span>
+      <button class="ghost" id="reset">Hapus semua data</button>
+    </div>
+  </section>
+  <footer>Model: TF-IDF sederhana + Naive Bayes, berjalan di browser. Data tersimpan hanya di perangkatmu.</footer>
+</main>
+
+<script>
+const CATS=["Makanan","Transportasi","Tagihan","Pendidikan","Hiburan","Belanja","Kesehatan"];
+const SEED={
+Makanan:["beli nasi goreng dan es teh","makan siang warteg","kopi dan roti di kafe","belanja sayur dan buah di pasar","makan bakso","sarapan bubur ayam","beli galon dan beras","jajan gorengan","pesan ayam geprek","minum boba"],
+Transportasi:["isi bensin motor","naik ojek online ke kampus","bayar tiket bus","parkir kendaraan","beli tiket kereta","ongkos angkot","servis motor ganti oli","bayar tol","grab ke stasiun","beli pertamax"],
+Tagihan:["bayar listrik bulanan","beli token listrik","beli pulsa dan paket data","bayar wifi kos","bayar air pdam","bayar kos bulanan","cicilan hp","bayar sewa kontrakan","bayar asuransi","tagihan internet"],
+Pendidikan:["beli buku kuliah","fotokopi materi dan print tugas","bayar kursus online","bayar spp semester","beli alat tulis","bayar uang kuliah","beli buku pemrograman python","ikut seminar workshop","cetak skripsi","beli modul praktikum"],
+Hiburan:["nonton bioskop","langganan streaming film","beli game","top up game","tiket konser","karaoke bareng teman","main billiard","langganan musik","jalan jalan wisata","beli voucher steam"],
+Belanja:["beli baju","beli sepatu baru","belanja online marketplace","beli tas","beli skincare","beli sabun dan shampo","beli charger","beli headset","beli perabot kamar","beli kaos kaki"],
+Kesehatan:["beli obat flu","periksa ke dokter","beli vitamin","bayar klinik gigi","beli masker","cek laboratorium","tebus resep apotek","beli obat batuk","bayar bpjs","beli minyak kayu putih"]};
+const STOP=new Set(["dan","di","ke","yang","untuk","buat","beli","bayar","rp","rb","ribu","k","jt","juta"]);
+const tok=s=>s.toLowerCase().replace(/[^a-z\s]/g," ").split(/\s+/).filter(w=>w.length>1&&!STOP.has(w));
+let user=[],entries=[],budget=0;
+
+function train(){
+  const docs=[];CATS.forEach(c=>SEED[c].forEach(t=>docs.push([c,t])));user.forEach(u=>docs.push([u.c,u.t,]));
+  const cnt={},tot={},vocab=new Set(),prior={};
+  CATS.forEach(c=>{cnt[c]={};tot[c]=0;prior[c]=0});
+  docs.forEach(([c,t])=>{prior[c]++;tok(t).forEach(w=>{cnt[c][w]=(cnt[c][w]||0)+1;tot[c]++;vocab.add(w)})});
+  return {cnt,tot,V:vocab.size,prior,N:docs.length,vocab};
+}
+let M=null;
+function classify(text){
+  const ws=tok(text).filter(w=>M.vocab.has(w));
+  if(!ws.length)return {cat:null,conf:0};
+  const lp=CATS.map(c=>{let s=Math.log(M.prior[c]/M.N);ws.forEach(w=>{s+=Math.log(((M.cnt[c][w]||0)+0.1)/(M.tot[c]+0.1*M.V))});return s});
+  const mx=Math.max(...lp),ex=lp.map(v=>Math.exp(v-mx)),sum=ex.reduce((a,b)=>a+b,0);
+  const i=ex.indexOf(Math.max(...ex));
+  return {cat:CATS[i],conf:ex[i]/sum};
+}
+function parseAmount(s){
+  const re=/(\d+(?:[.,]\d+)*)\s*(rb|ribu|k|jt|juta)?\b/i;const m=s.match(re);
+  if(!m)return {amt:0,rest:s};
+  let n,suf=(m[2]||"").toLowerCase();
+  if(suf){n=parseFloat(m[1].replace(/\./g,"").replace(",","."));n*=(suf==="jt"||suf==="juta")?1e6:1e3}
+  else{n=parseInt(m[1].replace(/[.,]/g,""),10);if(n<100)return {amt:0,rest:s}}
+  return {amt:Math.round(n),rest:s.replace(m[0]," ")};
+}
+const rp=n=>"Rp"+Math.round(n).toLocaleString("id-ID");
+const col=c=>`var(--c-${c||"none"})`;
+
+function save(){try{localStorage.setItem("aka-v1",JSON.stringify({user,entries,budget}))}catch(e){}}
+function load(){try{const d=JSON.parse(localStorage.getItem("aka-v1")||"null");if(d){user=d.user||[];entries=d.entries||[];budget=d.budget||0}}catch(e){}}
+
+function showMsg(h){const m=document.getElementById("msg");m.innerHTML=h;m.classList.add("show")}
+function add(){
+  const inp=document.getElementById("txt"),raw=inp.value.trim();
+  if(!raw){showMsg("Tulis dulu pengeluaranmu, misalnya “beli bensin 20rb”.");return}
+  const {amt,rest}=parseAmount(raw),r=classify(rest);
+  const ok=r.cat&&r.conf>=0.4;
+  entries.unshift({id:Date.now(),t:raw,txt:rest.trim(),amt,c:ok?r.cat:null,conf:r.conf,d:new Date().toISOString()});
+  showMsg(ok?`AI menebak <b>${r.cat}</b> (yakin ${Math.round(r.conf*100)}%).`:`AI belum yakin dengan kategorinya. Pilih kategori di Riwayat agar AI belajar.`+(amt?"":""));
+  if(!amt)showMsg(document.getElementById("msg").innerHTML+" Nominal tidak terbaca, tulis seperti “15rb” atau “15.000”.");
+  inp.value="";save();render();inp.focus();
+}
+function setCat(id,c){
+  const e=entries.find(x=>x.id===id);if(!e)return;
+  e.c=c||null;
+  if(c){user.push({c,t:e.txt||e.t});M=train();showMsg(`Dicatat. AI belajar: “${e.txt||e.t}” = <b>${c}</b>.`)}
+  save();render();
+}
+function render(){
+  const tot=entries.reduce((a,e)=>a+e.amt,0);
+  document.getElementById("total").textContent=rp(tot);
+  const bb=document.getElementById("bbar"),bn=document.getElementById("bnote");
+  if(budget>0){const p=tot/budget;bb.style.width=Math.min(100,p*100)+"%";bb.style.background=p>=1?"var(--bad)":"var(--accent)";
+    bn.innerHTML=p>=1?`<span class="warn">Melewati batas ${rp(tot-budget)}.</span> Kurangi pengeluaran sisa bulan ini.`:p>=.8?`<span class="warn">${Math.round(p*100)}% terpakai.</span> Sisa ${rp(budget-tot)}.`:`${Math.round(p*100)}% terpakai. Sisa ${rp(budget-tot)}.`}
+  else{bb.style.width="0";bn.textContent="Isi batas bulanan untuk mendapat peringatan."}
+  const sums={};entries.forEach(e=>{const k=e.c||"Belum dikategorikan";sums[k]=(sums[k]||0)+e.amt});
+  const keys=Object.keys(sums).sort((a,b)=>sums[b]-sums[a]),mx=Math.max(1,...Object.values(sums));
+  document.getElementById("cats").innerHTML=keys.length?keys.map(k=>`<div class="cat"><span>${k}</span><b>${rp(sums[k])}</b></div><div class="bar"><i style="width:${sums[k]/mx*100}%;background:${col(k==="Belum dikategorikan"?null:k)}"></i></div>`).join(""):'<p class="empty">Belum ada data. Catat pengeluaran pertamamu di atas.</p>';
+  const L=document.getElementById("list");L.innerHTML="";
+  if(!entries.length){L.innerHTML='<p class="empty">Riwayat masih kosong.</p>';return}
+  entries.forEach(e=>{
+    const d=document.createElement("div");d.className="entry";
+    const opts=['<option value="">Pilih kategori…</option>'].concat(CATS.map(c=>`<option ${c===e.c?"selected":""}>${c}</option>`)).join("");
+    d.innerHTML=`<span class="dot" style="background:${col(e.c)}"></span><span class="t"></span><span class="amt">${e.amt?rp(e.amt):"–"}</span>
+    <div class="meta"><select aria-label="Kategori"></select><span>${new Date(e.d).toLocaleDateString("id-ID",{day:"numeric",month:"short"})}</span><button class="ghost" aria-label="Hapus catatan">Hapus</button></div>`;
+    d.querySelector(".t").textContent=e.t;
+    const sel=d.querySelector("select");sel.innerHTML=opts;sel.onchange=()=>setCat(e.id,sel.value);
+    d.querySelector("button").onclick=()=>{entries=entries.filter(x=>x.id!==e.id);save();render()};
+    L.appendChild(d);
+  });
+}
+function init(){
+  load();M=train();
+  document.getElementById("budget").value=budget||"";
+  document.getElementById("budget").oninput=ev=>{budget=Math.max(0,+ev.target.value||0);save();render()};
+  document.getElementById("add").onclick=add;
+  document.getElementById("txt").addEventListener("keydown",e=>{if(e.key==="Enter")add()});
+  document.getElementById("reset").onclick=()=>{if(confirm("Hapus semua catatan dan pelajaran AI?")){user=[];entries=[];M=train();save();render();document.getElementById("msg").classList.remove("show")}};
+  const ex=document.getElementById("examples");
+  ["makan bakso 15rb","isi bensin 20.000","beli token listrik 100rb","beli buku python 85rb","nonton bioskop 50k","beli vitamin 40rb"].forEach(t=>{const b=document.createElement("button");b.textContent=t;b.onclick=()=>{document.getElementById("txt").value=t;add()};ex.appendChild(b)});
+  render();
+}
+init();
+</script>
+</body>
+</html>
